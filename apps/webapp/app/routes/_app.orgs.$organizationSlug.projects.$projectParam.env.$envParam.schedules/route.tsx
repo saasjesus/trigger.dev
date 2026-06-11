@@ -49,6 +49,7 @@ import {
   scheduleTypeName,
 } from "~/components/runs/v3/ScheduleType";
 import { useEnvironment } from "~/hooks/useEnvironment";
+import { useShowSelfServe } from "~/hooks/useShowSelfServe";
 import { useOrganization } from "~/hooks/useOrganizations";
 import { usePathName } from "~/hooks/usePathName";
 import { useProject } from "~/hooks/useProject";
@@ -117,6 +118,7 @@ export default function Page() {
   const pathName = usePathName();
 
   const plan = useCurrentPlan();
+  const showSelfServe = useShowSelfServe();
   const requiresUpgrade =
     plan?.v3Subscription?.plan &&
     limits.used >= plan.v3Subscription.plan.limits.schedules.number &&
@@ -194,7 +196,7 @@ export default function Page() {
                               You've used {limits.used}/{limits.limit} of your schedules.
                             </DialogDescription>
                             <DialogFooter>
-                              {canUpgrade ? (
+                              {showSelfServe && canUpgrade ? (
                                 <LinkButton
                                   variant="primary/small"
                                   to={v3BillingPath(organization)}
@@ -204,9 +206,13 @@ export default function Page() {
                               ) : (
                                 <Feedback
                                   button={
-                                    <Button variant="primary/small">Request more</Button>
+                                    <Button
+                                      variant={showSelfServe ? "primary/small" : "secondary/small"}
+                                    >
+                                      Request more
+                                    </Button>
                                   }
-                                  defaultValue="help"
+                                  defaultValue={showSelfServe ? "help" : "enterprise"}
                                 />
                               )}
                             </DialogFooter>
@@ -215,7 +221,9 @@ export default function Page() {
                       ) : (
                         <LinkButton
                           LeadingIcon={PlusIcon}
-                          to={`${v3NewSchedulePath(organization, project, environment)}${location.search}`}
+                          to={`${v3NewSchedulePath(organization, project, environment)}${
+                            location.search
+                          }`}
                           variant="primary/small"
                           shortcut={{ key: "n" }}
                           disabled={possibleTasks.length === 0 || isShowingNewPane}
@@ -288,7 +296,7 @@ export default function Page() {
                           </div>
                         )}
 
-                        {canUpgrade ? (
+                        {showSelfServe && canUpgrade ? (
                           <LinkButton
                             to={v3BillingPath(organization)}
                             variant="secondary/small"
@@ -299,8 +307,12 @@ export default function Page() {
                           </LinkButton>
                         ) : (
                           <Feedback
-                            button={<Button variant="secondary/small">Request more</Button>}
-                            defaultValue="help"
+                            button={
+                              <Button variant={showSelfServe ? "primary/small" : "secondary/small"}>
+                                Request more
+                              </Button>
+                            }
+                            defaultValue={showSelfServe ? "help" : "enterprise"}
                           />
                         )}
                       </div>
@@ -423,7 +435,12 @@ function SchedulesTable({
             const selectedActionClass = isSelected ? "text-text-bright" : undefined;
             return (
               <TableRow key={schedule.id} className={isSelected ? "bg-grid-dimmed" : undefined}>
-                <TableCell to={path} isTabbableCell className={cellClass} actionClassName={selectedActionClass}>
+                <TableCell
+                  to={path}
+                  isTabbableCell
+                  className={cellClass}
+                  actionClassName={selectedActionClass}
+                >
                   {schedule.friendlyId}
                 </TableCell>
                 <TableCell to={path} className={cellClass} actionClassName={selectedActionClass}>
